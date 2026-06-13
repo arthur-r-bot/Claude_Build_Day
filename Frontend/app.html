@@ -124,19 +124,36 @@
     .stat .lbl { font-size: 12px; color: var(--ink2); }
 
     /* ---- Venn ------------------------------------------------------------ */
-    .venn { position: relative; height: 300px; max-width: 420px; margin: 8px auto 4px; }
-    .circle { position: absolute; top: 50%; transform: translateY(-50%); width: 230px; height: 230px; border-radius: 50%; mix-blend-mode: multiply; }
-    .circle.a { left: 0; background: color-mix(in srgb, var(--blue) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--blue) 55%, transparent); }
-    .circle.b { right: 0; background: color-mix(in srgb, var(--coral) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--coral) 55%, transparent); }
-    .venn-label { position: absolute; top: 6px; font-size: 13.5px; font-weight: 700; max-width: 150px; }
-    .venn-label.a { left: 0; color: var(--blueink); }
-    .venn-label.b { right: 0; text-align: right; color: var(--coralink); }
-    .venn-center {
-      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      text-align: center; width: 120px;
+    .venn { max-width: 460px; margin: 8px auto 4px; }
+
+    /* Labels live in their OWN row above the circles, so long descriptive
+       labels wrap freely and never clip or collide with the circle artwork.
+       Each gets up to ~48% of the width; A is left-aligned, B right-aligned. */
+    .venn-labels { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 10px; }
+    .venn-label { flex: 0 1 48%; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+    .venn-label.a { color: var(--blueink); text-align: left; }
+    .venn-label.b { color: var(--coralink); text-align: right; }
+
+    /* Circles anchor at the CENTER and pull apart by a fixed offset, so the
+       intersection is a generous almond, not a sliver. Overlap width =
+       diameter (220) − center separation (2 × 40 = 80) = 140px. */
+    .venn-stage { position: relative; height: 240px; }
+    .circle { position: absolute; top: 50%; width: 220px; height: 220px; border-radius: 50%; mix-blend-mode: multiply; }
+    .circle.a { left: 50%; transform: translate(calc(-50% - 40px), -50%); background: color-mix(in srgb, var(--blue) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--blue) 55%, transparent); }
+    .circle.b { left: 50%; transform: translate(calc(-50% + 40px), -50%); background: color-mix(in srgb, var(--coral) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--coral) 55%, transparent); }
+
+    /* "N shared" sits centered in the lens with room to breathe. */
+    .venn-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; width: 100px; }
+    .venn-center .num { font-size: 26px; font-weight: 800; line-height: 1; color: var(--greenink); }
+    .venn-center .lbl { font-size: 11px; color: var(--ink2); margin-top: 2px; }
+
+    /* Narrow screens: shrink the circles so they don't overflow the card. */
+    @media (max-width: 520px) {
+      .venn-stage { height: 200px; }
+      .circle { width: 180px; height: 180px; }
+      .circle.a { transform: translate(calc(-50% - 32px), -50%); }
+      .circle.b { transform: translate(calc(-50% + 32px), -50%); }
     }
-    .venn-center .num { font-size: 26px; font-weight: 800; color: var(--greenink); }
-    .venn-center .lbl { font-size: 11px; color: var(--ink2); }
 
     /* ---- Three columns --------------------------------------------------- */
     .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
@@ -241,13 +258,17 @@ Anti-regulation: Mandatory testing is reasonable in principle, but vague standar
       <div class="card">
         <div class="mono" style="margin-bottom: 8px;">Position map</div>
         <div class="venn">
-          <div class="circle a"></div>
-          <div class="circle b"></div>
-          <div class="venn-label a" id="vennLabelA"></div>
-          <div class="venn-label b" id="vennLabelB"></div>
-          <div class="venn-center">
-            <div class="num" id="vennSharedNum">0</div>
-            <div class="lbl">shared</div>
+          <div class="venn-labels">
+            <div class="venn-label a" id="vennLabelA"></div>
+            <div class="venn-label b" id="vennLabelB"></div>
+          </div>
+          <div class="venn-stage">
+            <div class="circle a"></div>
+            <div class="circle b"></div>
+            <div class="venn-center">
+              <div class="num" id="vennSharedNum">0</div>
+              <div class="lbl">shared</div>
+            </div>
           </div>
         </div>
       </div>
