@@ -1,18 +1,27 @@
 """
 Tests for the Concord backend.
 
-These use FastAPI's TestClient, which runs the app in-process (no real running
-server required) and lets us make HTTP-style requests against it and inspect
-the responses. Run them from the Backend/ folder with:
+These run the app in-process via FastAPI's TestClient. Crucially, they MOCK the
+Claude calls (via pytest's `monkeypatch`) so the suite stays fast, free, and
+offline — it never hits the paid API. The tests verify the HTTP wiring and the
+exact JSON shapes; the real Claude integration is exercised by hand (see the
+README / the live demo).
 
-    pytest
+Run from the Backend/ folder:  pytest
 """
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+import app.main as main
+from app.analysis import AnalysisError
+from app.models import (
+    Disagreement,
+    FactCheckResult,
+    SidePoints,
+    SynthesizeResponse,
+)
 
-client = TestClient(app)
+client = TestClient(main.app)
 
 
 def test_health_returns_ok():
@@ -21,31 +30,35 @@ def test_health_returns_ok():
     assert resp.json() == {"status": "ok"}
 
 
-def test_synthesize_shape():
+def test_synthesize_shape(monkeypatch):
+    # Replace the real Claude call with canned data so the test is offline.
+    def fake_synthesize(request):
+        return SynthesizeResponse(
+            sideA=SidePoints(label="Side A", points=["a1", "a2"]),
+            sideB=SidePoints(label="Side B", points=["b1"]),
+            consensus=["c1"],
+            disagreement=[Disagreement(sideA="x", sideB="y")],
+        )
+
+    monkeypatch.setattr(main, "synthesize_statements", fake_synthesize)
+
     payload = {
         "statements": [
-            {"text": "Platforms must protect kids.", "speaker": "Advocates"},
-            {"text": "Rules shouldn't block useful features.", "speaker": "Developers"},
+            {"text": "Kids need protection online.", "speaker": "A"},
+            {"text": "Broad rules slow innovation.", "speaker": "B"},
         ]
     }
     resp = client.post("/synthesize", json=payload)
     assert resp.status_code == 200
 
     data = resp.json()
-    # Exact set of top-level keys.
     assert set(data.keys()) == {"sideA", "sideB", "consensus", "disagreement"}
-
-    # Each side has a string label and a list of string points.
     for side in ("sideA", "sideB"):
         assert isinstance(data[side]["label"], str)
         assert isinstance(data[side]["points"], list)
         assert all(isinstance(p, str) for p in data[side]["points"])
-
-    # consensus is a list of strings.
     assert isinstance(data["consensus"], list)
     assert all(isinstance(c, str) for c in data["consensus"])
-
-    # disagreement is a list of {sideA, sideB} pairs.
     assert isinstance(data["disagreement"], list)
     for pair in data["disagreement"]:
         assert set(pair.keys()) == {"sideA", "sideB"}
@@ -53,28 +66,62 @@ def test_synthesize_shape():
         assert isinstance(pair["sideB"], str)
 
 
-def test_factcheck_shape():
+def test_factcheck_shape(monkeypatch):
+    def fake_factcheck(claims):
+        statuses = ["verified", "unverified", "disputed"]
+        return [
+            FactCheckResult(
+                claim=c,
+                status=statuses[i % 3],
+                source="https://example.org" if i % 2 == 0 else None,
+            )
+            for i, c in enumerate(claims)
+        ]
+
+    monkeypatch.setattr(main, "factcheck_claims", fake_factcheck)
+
     payload = {"claims": ["Claim one.", "Claim two.", "Claim three."]}
     resp = client.post("/factcheck", json=payload)
     assert resp.status_code == 200
 
     data = resp.json()
-    assert "results" in data
     results = data["results"]
-    # One result per claim, in the same order.
     assert len(results) == len(payload["claims"])
 
     allowed_statuses = {"verified", "unverified", "disputed"}
     for result, original_claim in zip(results, payload["claims"]):
         assert result["claim"] == original_claim
         assert result["status"] in allowed_statuses
-        # source is optional: either null or a string.
         assert result["source"] is None or isinstance(result["source"], str)
 
 
 def test_synthesize_rejects_empty_statements():
-    # statements has min_length=1, so an empty list is invalid input.
-    # FastAPI/Pydantic should reject it with a 422 (Unprocessable Entity),
-    # proving the request validation works.
+    # Request validation runs before the endpoint body, so no Claude call happens.
     resp = client.post("/synthesize", json={"statements": []})
     assert resp.status_code == 422
+
+
+def test_factcheck_source_always_null(monkeypatch):
+    # Until a real web-search step is added, /factcheck must never surface a
+    # source URL. We mock the Claude call and assert factcheck_claim nulls source.
+    import app.analysis as analysis
+    from app.analysis import _ClaimVerdict
+
+    monkeypatch.setattr(
+        analysis, "_structured_call", lambda **kwargs: _ClaimVerdict(status="verified")
+    )
+    result = analysis.factcheck_claim("Some claim.")
+    assert result.status == "verified"
+    assert result.source is None
+
+
+def test_synthesize_returns_502_on_analysis_error(monkeypatch):
+    # If the analysis layer fails (e.g. Claude returns unparseable output),
+    # the endpoint should respond with a clean 502 rather than crash.
+    def boom(request):
+        raise AnalysisError("Claude returned no usable analysis.")
+
+    monkeypatch.setattr(main, "synthesize_statements", boom)
+
+    resp = client.post("/synthesize", json={"statements": [{"text": "hi"}]})
+    assert resp.status_code == 502

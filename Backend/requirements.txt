@@ -5,6 +5,10 @@ fastapi          # the web framework — defines routes, validates bodies, gener
 uvicorn[standard]  # the ASGI dev server that actually runs the FastAPI app
 # pydantic is installed automatically by fastapi; it powers the request/response models
 
+# --- Claude API ---
+anthropic        # official Anthropic SDK for calling the Claude API
+python-dotenv    # loads ANTHROPIC_API_KEY from the .env file into the environment
+
 # --- testing ---
 pytest           # test runner
 httpx            # required by FastAPI's TestClient to make in-process HTTP calls

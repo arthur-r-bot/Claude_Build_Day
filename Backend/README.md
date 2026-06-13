@@ -93,10 +93,12 @@ Response (one result per claim, same order):
 ```json
 {
   "results": [
-    { "claim": "The earth orbits the sun.", "status": "verified",   "source": "https://www.congress.gov/" },
+    { "claim": "The earth orbits the sun.", "status": "verified",   "source": null },
     { "claim": "Coffee cures cancer.",       "status": "unverified", "source": null }
   ]
 }
 ```
-`status` is one of `"verified"`, `"unverified"`, `"disputed"`. `source` is an
-optional URL (or `null`).
+`status` is one of `"verified"`, `"unverified"`, `"disputed"`. `source` is
+currently **always `null`**: Claude is not asked for URLs it cannot verify
+without web access. Real sources will be added later via a web-search step —
+the field stays in the response shape so nothing breaks when that lands.
