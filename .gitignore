@@ -1,0 +1,19 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Secrets / environment files ---
+# Ignore real env files, but keep the committed template (.env.example).
+.env
+.env.*
+!.env.example
+
+# --- OS noise ---
+.DS_Store

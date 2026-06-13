@@ -1,0 +1,10 @@
+# Concord backend dependencies.
+# Install with:  pip install -r requirements.txt
+
+fastapi          # the web framework — defines routes, validates bodies, generates docs
+uvicorn[standard]  # the ASGI dev server that actually runs the FastAPI app
+# pydantic is installed automatically by fastapi; it powers the request/response models
+
+# --- testing ---
+pytest           # test runner
+httpx            # required by FastAPI's TestClient to make in-process HTTP calls
