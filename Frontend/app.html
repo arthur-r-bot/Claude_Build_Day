@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concord</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ---- Palette + fonts lifted from the compiled index.html so this page
+           matches the Concord design. ---------------------------------------- */
+    :root {
+      --bg: #faf9f5;
+      --card: #ffffff;
+      --ink: #2a3147;
+      --ink2: #6e748a;
+      --line: #e7e9f1;
+      --tint: #eef1f8;
+      --blue: oklch(0.66 0.1 266);
+      --blueink: oklch(0.52 0.12 266);
+      --coral: oklch(0.78 0.1 55);
+      --coralink: oklch(0.52 0.14 48);
+      --green: oklch(0.76 0.07 158);
+      --greenink: oklch(0.5 0.08 158);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 48px 22px 80px; }
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink2);
+    }
+
+    /* ---- Brand header ---------------------------------------------------- */
+    .brand { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .brand h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+    .brand .by { font-size: 13px; color: var(--ink2); }
+    .tagline { color: var(--ink2); font-size: 15px; margin-bottom: 28px; max-width: 620px; }
+
+    /* ---- Cards ----------------------------------------------------------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 1px 3px rgba(42, 49, 71, 0.05);
+    }
+    .card + .card { margin-top: 22px; }
+
+    /* ---- Input tabs ------------------------------------------------------ */
+    .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab {
+      position: relative;
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 16px; border: none; border-radius: 10px;
+      background: transparent; cursor: pointer;
+      font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink2);
+    }
+    .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink2); }
+    .tab.active { color: var(--ink); background: var(--tint); }
+    .tab.active .dot { background: var(--blue); }
+    .tab:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    textarea {
+      width: 100%; min-height: 220px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+      font-family: inherit; font-size: 15px; color: var(--ink); background: #fff;
+    }
+    textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+
+    .input-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+    .hint { font-size: 13px; color: var(--ink2); }
+    .primary {
+      border: none; border-radius: 999px; padding: 12px 26px;
+      background: var(--blueink); color: #fff;
+      font-family: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .primary:hover { filter: brightness(1.07); }
+    .primary:disabled { opacity: 0.6; cursor: default; filter: none; }
+    .ghost {
+      border: 1px solid var(--line); border-radius: 999px; padding: 9px 18px;
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 14px;
+      font-weight: 600; cursor: pointer;
+    }
+    .ghost:hover { background: var(--tint); }
+
+    /* ---- Loading --------------------------------------------------------- */
+    .center-col { text-align: center; padding: 60px 0; }
+    .spinner {
+      width: 38px; height: 38px; margin: 0 auto 18px;
+      border: 3px solid var(--line); border-top-color: var(--blueink);
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---- Error ----------------------------------------------------------- */
+    .error-card { border-color: color-mix(in srgb, var(--coral) 50%, var(--line)); }
+    .error-card h2 { color: var(--coralink); font-size: 19px; margin-bottom: 8px; }
+    .error-card p { color: var(--ink2); margin-bottom: 16px; }
+
+    /* ---- Results: top bar + stats --------------------------------------- */
+    .results-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
+    .results-top h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px 16px; min-width: 110px;
+    }
+    .stat .num { font-size: 22px; font-weight: 800; }
+    .stat .lbl { font-size: 12px; color: var(--ink2); }
+
+    /* ---- Venn ------------------------------------------------------------ */
+    .venn { position: relative; height: 300px; max-width: 420px; margin: 8px auto 4px; }
+    .circle { position: absolute; top: 50%; transform: translateY(-50%); width: 230px; height: 230px; border-radius: 50%; mix-blend-mode: multiply; }
+    .circle.a { left: 0; background: color-mix(in srgb, var(--blue) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--blue) 55%, transparent); }
+    .circle.b { right: 0; background: color-mix(in srgb, var(--coral) 26%, transparent); border: 1.5px solid color-mix(in srgb, var(--coral) 55%, transparent); }
+    .venn-label { position: absolute; top: 6px; font-size: 13.5px; font-weight: 700; max-width: 150px; }
+    .venn-label.a { left: 0; color: var(--blueink); }
+    .venn-label.b { right: 0; text-align: right; color: var(--coralink); }
+    .venn-center {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      text-align: center; width: 120px;
+    }
+    .venn-center .num { font-size: 26px; font-weight: 800; color: var(--greenink); }
+    .venn-center .lbl { font-size: 11px; color: var(--ink2); }
+
+    /* ---- Three columns --------------------------------------------------- */
+    .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+    .col h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .col .count { font-size: 12px; color: var(--ink2); margin-bottom: 10px; }
+    .col.a h3 { color: var(--blueink); }
+    .col.b h3 { color: var(--coralink); }
+    .col.mid h3 { color: var(--greenink); }
+    .col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .col li { font-size: 14px; padding-left: 16px; position: relative; color: var(--ink); }
+    .col li::before { content: ""; position: absolute; left: 0; top: 8px; width: 7px; height: 7px; border-radius: 50%; }
+    .col.a li::before { background: var(--blue); }
+    .col.b li::before { background: var(--coral); }
+    .col.mid li::before { background: var(--green); }
+
+    /* ---- Where they repel ------------------------------------------------ */
+    .repel-grid { display: grid; gap: 12px; }
+    .repel {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+      border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    }
+    @media (max-width: 640px) { .repel { grid-template-columns: 1fr; } }
+    .repel .side { font-size: 13.5px; }
+    .repel .side.a { color: var(--ink); border-left: 3px solid var(--blue); padding-left: 12px; }
+    .repel .side.b { color: var(--ink); border-left: 3px solid var(--coral); padding-left: 12px; }
+    .repel .vs { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink2); text-align: center; }
+
+    .section-head { margin-bottom: 14px; }
+    .section-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .section-head p { font-size: 14px; color: var(--ink2); margin-top: 2px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <div class="brand">
+      <h1>Concord</h1>
+      <span class="by">by everyone.AI</span>
+    </div>
+    <p class="tagline">An objective tool for finding common ground. Paste a conversation and Concord maps where the two sides agree, where they disagree, and what connects them.</p>
+
+    <!-- ================= INPUT VIEW ================= -->
+    <section id="inputView">
+      <div class="card">
+        <div class="tabs">
+          <!-- Only "Paste text" is wired. Record + Upload are disabled until the
+               backend supports them (kept here so the design/affordance stays). -->
+          <button class="tab" disabled title="Coming soon"><span class="dot"></span>Record</button>
+          <button class="tab active" id="tabPaste"><span class="dot"></span>Paste text</button>
+          <button class="tab" disabled title="Coming soon"><span class="dot"></span>Upload image</button>
+        </div>
+
+        <textarea id="convInput" placeholder="Paste the conversation here — one statement per line. Optional &quot;Name: ...&quot; prefix to label who's speaking.">Pro-regulation: Powerful AI systems should be licensed and audited by the government before public release.
+Anti-regulation: Heavy licensing will entrench big incumbents and crush open-source developers and startups.
+Pro-regulation: We agree that AI can cause real harms like disinformation and bias that deserve serious attention.
+Anti-regulation: Harms are real, but targeted rules for specific harms beat broad pre-approval regimes.
+Pro-regulation: Without mandatory safety testing, companies will cut corners to ship faster.
+Anti-regulation: Mandatory testing is reasonable in principle, but vague standards create uncertainty and legal risk.</textarea>
+
+        <div class="input-foot">
+          <span class="hint">One statement per line. An optional <code>Name:</code> prefix labels the speaker.</span>
+          <button class="primary" id="analyzeBtn">Analyze conversation <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+
+      <!-- FUTURE (not wired yet — backend doesn't support these): a context modal
+           ("General debate" vs "Legal / civil"), and the Record/Upload inputs.
+           Re-enable here when the backend supports them. -->
+    </section>
+
+    <!-- ================= LOADING VIEW ================= -->
+    <section id="loadingView" hidden>
+      <div class="card center-col">
+        <div class="spinner"></div>
+        <div class="mono">Analyzing with Claude</div>
+        <p style="color: var(--ink2); margin-top: 8px;">Mapping the two sides — this usually takes a few seconds.</p>
+      </div>
+    </section>
+
+    <!-- ================= ERROR VIEW ================= -->
+    <section id="errorView" hidden>
+      <div class="card error-card">
+        <h2>Couldn't analyze the conversation</h2>
+        <p id="errorMsg"></p>
+        <button class="ghost" id="errorBackBtn">← Back to input</button>
+      </div>
+    </section>
+
+    <!-- ================= RESULTS VIEW ================= -->
+    <section id="resultsView" hidden>
+      <div class="results-top">
+        <h2>General debate</h2>
+        <button class="ghost" id="newAnalysisBtn">← New analysis</button>
+        <!-- FUTURE: a "Switch to legal analysis" button would go here. -->
+      </div>
+
+      <div class="stats" id="statsRow"><!-- filled by JS --></div>
+
+      <!-- Position-map Venn -->
+      <div class="card">
+        <div class="mono" style="margin-bottom: 8px;">Position map</div>
+        <div class="venn">
+          <div class="circle a"></div>
+          <div class="circle b"></div>
+          <div class="venn-label a" id="vennLabelA"></div>
+          <div class="venn-label b" id="vennLabelB"></div>
+          <div class="venn-center">
+            <div class="num" id="vennSharedNum">0</div>
+            <div class="lbl">shared</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three-column breakdown -->
+      <div class="card">
+        <div class="cols">
+          <div class="col a">
+            <h3 id="colALabel"></h3>
+            <div class="count" id="colACount"></div>
+            <ul id="colAList"></ul>
+          </div>
+          <div class="col mid">
+            <h3>Where they connect</h3>
+            <div class="count" id="colMidCount"></div>
+            <ul id="colMidList"></ul>
+          </div>
+          <div class="col b">
+            <h3 id="colBLabel"></h3>
+            <div class="count" id="colBCount"></div>
+            <ul id="colBList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Where they repel -->
+      <div class="card">
+        <div class="section-head">
+          <h2>Where they repel</h2>
+          <p>Direct contradictions — claims that cannot both hold as stated.</p>
+        </div>
+        <div class="repel-grid" id="repelGrid"></div>
+      </div>
+
+      <!-- FUTURE: "Flags & logical fallacies" section would go here. Hidden for now
+           because the backend doesn't return flags yet. -->
+    </section>
+  </main>
+
+  <script>
+    // ============================================================
+    //  Backend URL — CHANGE THIS ONE CONSTANT when you deploy.
+    //  Local dev: the FastAPI server from Backend/ (uvicorn ... --port 8000).
+    // ============================================================
+    const BACKEND_URL = "http://127.0.0.1:8000";
+
+    // ---- element handles ----
+    const views = {
+      input: document.getElementById("inputView"),
+      loading: document.getElementById("loadingView"),
+      error: document.getElementById("errorView"),
+      results: document.getElementById("resultsView"),
+    };
+    const el = (id) => document.getElementById(id);
+
+    function showView(name) {
+      for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ---- turn pasted text into the backend's statement shape ----
+    // The backend expects { statements: [{ text, speaker? }] }. We split the
+    // pasted text by line; an optional "Name: ..." prefix becomes the speaker.
+    function splitIntoStatements(text) {
+      return text
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .map((line) => {
+          const m = line.match(/^([^:]{1,40}):\s*(.+)$/);
+          return m ? { speaker: m[1].trim(), text: m[2].trim() } : { text: line };
+        });
+    }
+
+    // ---- render helpers ----
+    function renderList(ulId, items) {
+      const ul = el(ulId);
+      ul.innerHTML = "";
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.textContent = item;
+        ul.appendChild(li);
+      }
+    }
+
+    function statChip(num, label) {
+      return `<div class="stat"><div class="num">${num}</div><div class="lbl">${label}</div></div>`;
+    }
+
+    function renderResults(data) {
+      const aPts = data.sideA.points || [];
+      const bPts = data.sideB.points || [];
+      const consensus = data.consensus || [];
+      const disagreement = data.disagreement || [];
+
+      // Stats — all derived from the REAL response.
+      el("statsRow").innerHTML =
+        statChip(2, "sides") +
+        statChip(aPts.length + bPts.length, "points") +
+        statChip(consensus.length, "common ground") +
+        statChip(disagreement.length, "contradictions");
+
+      // Venn
+      el("vennLabelA").textContent = data.sideA.label;
+      el("vennLabelB").textContent = data.sideB.label;
+      el("vennSharedNum").textContent = consensus.length;
+
+      // Columns
+      el("colALabel").textContent = data.sideA.label;
+      el("colACount").textContent = `${aPts.length} point${aPts.length === 1 ? "" : "s"}`;
+      renderList("colAList", aPts);
+
+      el("colBLabel").textContent = data.sideB.label;
+      el("colBCount").textContent = `${bPts.length} point${bPts.length === 1 ? "" : "s"}`;
+      renderList("colBList", bPts);
+
+      el("colMidCount").textContent = `${consensus.length} shared`;
+      renderList("colMidList", consensus);
+
+      // Where they repel
+      const grid = el("repelGrid");
+      grid.innerHTML = "";
+      if (disagreement.length === 0) {
+        grid.innerHTML = `<p class="hint">No direct contradictions were identified.</p>`;
+      } else {
+        for (const pair of disagreement) {
+          const row = document.createElement("div");
+          row.className = "repel";
+          const a = document.createElement("div");
+          a.className = "side a";
+          a.textContent = pair.sideA;
+          const vs = document.createElement("div");
+          vs.className = "vs";
+          vs.textContent = "vs";
+          const b = document.createElement("div");
+          b.className = "side b";
+          b.textContent = pair.sideB;
+          row.append(a, vs, b);
+          grid.appendChild(row);
+        }
+      }
+    }
+
+    // ---- show the friendly error view ----
+    function showError(message) {
+      el("errorMsg").textContent = message;
+      showView("error");
+    }
+
+    // ---- the analyze flow ----
+    async function analyze() {
+      const text = el("convInput").value.trim();
+      if (!text) {
+        showError("Please paste a conversation first.");
+        return;
+      }
+      const statements = splitIntoStatements(text);
+      showView("loading");
+
+      // 1) The network call. If fetch() itself rejects, the backend is
+      //    unreachable (down, wrong URL, or blocked by CORS). We catch ONLY
+      //    around fetch so this case is unambiguous — no fragile "instanceof
+      //    TypeError" guessing.
+      let resp;
+      try {
+        resp = await fetch(`${BACKEND_URL}/synthesize`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ statements }),
+        });
+      } catch (networkErr) {
+        showError(
+          `Couldn't reach the backend at ${BACKEND_URL}. Is the server running? ` +
+            `Start it from Backend/ with: uvicorn app.main:app --reload --port 8000`
+        );
+        return;
+      }
+
+      // 2) The backend was reached but returned an error. It sends
+      //    { "detail": "..." } for HTTP errors — surface that message.
+      if (!resp.ok) {
+        let detail = `The server responded with HTTP ${resp.status}.`;
+        try {
+          const body = await resp.json();
+          if (body && body.detail) detail = body.detail;
+        } catch (_) {}
+        showError(detail);
+        return;
+      }
+
+      // 3) Success — parse and render the real analysis.
+      try {
+        const data = await resp.json();
+        renderResults(data);
+        showView("results");
+      } catch (parseErr) {
+        showError("The backend returned a response the app couldn't read.");
+      }
+    }
+
+    // ---- wire up buttons ----
+    el("analyzeBtn").addEventListener("click", analyze);
+    el("errorBackBtn").addEventListener("click", () => showView("input"));
+    el("newAnalysisBtn").addEventListener("click", () => showView("input"));
+  </script>
+</body>
+</html>
