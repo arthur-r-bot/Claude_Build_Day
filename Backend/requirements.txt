@@ -1,14 +1,11 @@
-# Concord backend dependencies.
+# Runtime dependencies for the Concord backend (what the deployed service needs).
+# Pinned to exact versions so Render installs the same working set we tested.
 # Install with:  pip install -r requirements.txt
+#
+# For local testing tools (pytest, etc.), use requirements-dev.txt instead.
 
-fastapi          # the web framework — defines routes, validates bodies, generates docs
-uvicorn[standard]  # the ASGI dev server that actually runs the FastAPI app
-# pydantic is installed automatically by fastapi; it powers the request/response models
-
-# --- Claude API ---
-anthropic        # official Anthropic SDK for calling the Claude API
-python-dotenv    # loads ANTHROPIC_API_KEY from the .env file into the environment
-
-# --- testing ---
-pytest           # test runner
-httpx            # required by FastAPI's TestClient to make in-process HTTP calls
+fastapi==0.136.3        # web framework — routes, validation, OpenAPI docs
+uvicorn[standard]==0.49.0  # ASGI server that runs the app (the [standard] extra adds speedups)
+anthropic==0.109.1      # official Anthropic SDK for calling the Claude API
+python-dotenv==1.2.2    # loads ANTHROPIC_API_KEY from a .env file in local dev
+pydantic==2.13.4        # request/response models (imported directly in app code)

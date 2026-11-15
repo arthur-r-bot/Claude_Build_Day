@@ -1,0 +1,24 @@
+# Render Blueprint for the Concord backend.
+# Render auto-detects this file at the REPO ROOT. The `rootDir` below points it
+# at the Backend/ subfolder so it builds and runs there (not the repo root).
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - name: concord-backend
+    type: web                 # an HTTP web service (gets a public URL)
+    runtime: python           # native Python runtime (the current field; replaces old `env: python`)
+    plan: free                # Render free tier
+    rootDir: Backend          # build + run from Backend/  (case-sensitive on Render's Linux!)
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health  # Render pings this to confirm the service is live
+    envVars:
+      # Pin the Python version. The PYTHON_VERSION env var is Render's
+      # highest-priority method and avoids any ambiguity about where the
+      # .python-version file is read from. Must be fully qualified.
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Your Claude API key. sync:false means it is NOT stored in this file —
+      # Render prompts you for it in the dashboard (Environment tab) at deploy
+      # time. NEVER commit the real key.
+      - key: ANTHROPIC_API_KEY
+        sync: false

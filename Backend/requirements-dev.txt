@@ -1,0 +1,8 @@
+# Development / test dependencies. Installs the runtime set PLUS test tools.
+# Use this locally to run the tests:  pip install -r requirements-dev.txt
+# Render does NOT use this file — it only installs requirements.txt.
+
+-r requirements.txt     # include all runtime deps above
+
+pytest==9.1.0           # test runner
+httpx==0.28.1           # required by FastAPI's TestClient
